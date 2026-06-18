@@ -15,7 +15,7 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
-    const { title, description, category, status } = body;
+    const { title, description, category, status, dueDate, dueTime } = body;
 
     const todo = await Todo.findById(id);
     if (!todo) {
@@ -55,6 +55,18 @@ export async function PUT(
         );
       }
       todo.status = status;
+    }
+    if (dueDate !== undefined) {
+      if (dueDate && isNaN(Date.parse(dueDate))) {
+        return NextResponse.json({ error: 'Invalid date format' }, { status: 400 });
+      }
+      todo.dueDate = dueDate || null;
+    }
+    if (dueTime !== undefined) {
+      if (dueTime && !/^\d{2}:\d{2}$/.test(dueTime)) {
+        return NextResponse.json({ error: 'Invalid time format. Use HH:mm' }, { status: 400 });
+      }
+      todo.dueTime = dueTime || null;
     }
 
     await todo.save();

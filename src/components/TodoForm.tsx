@@ -7,8 +7,16 @@ interface TodoFormProps {
     title: string;
     description?: string;
     category: string;
+    dueDate?: string | null;
+    dueTime?: string | null;
   };
-  onSubmit: (data: { title: string; description: string; category: string }) => Promise<void>;
+  onSubmit: (data: {
+    title: string;
+    description: string;
+    category: string;
+    dueDate: string | null;
+    dueTime: string | null;
+  }) => Promise<void>;
   onCancel?: () => void;
   submitText?: string;
 }
@@ -21,22 +29,33 @@ export default function TodoForm({
   onCancel,
   submitText = 'Save',
 }: TodoFormProps) {
+  const todo = initialData;
   const [title, setTitle] = useState(initialData?.title || '');
   const [description, setDescription] = useState(initialData?.description || '');
   const [category, setCategory] = useState(initialData?.category || 'Work');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) {
       setError('Title is required');
       return;
     }
+    const formData = new FormData(e.currentTarget);
+    const dueDate = formData.get('dueDate') as string;
+    const dueTime = formData.get('dueTime') as string;
+
     setError('');
     setLoading(true);
     try {
-      await onSubmit({ title, description, category });
+      await onSubmit({
+        title,
+        description,
+        category,
+        dueDate: dueDate || null,
+        dueTime: dueTime || null,
+      });
     } catch (err: any) {
       setError(err.message || 'Something went wrong');
     } finally {
@@ -97,6 +116,30 @@ export default function TodoForm({
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium text-gray-700">
+          Due date <span className="text-gray-400 font-normal">(optional)</span>
+        </label>
+        <input
+          type="date"
+          name="dueDate"
+          defaultValue={todo?.dueDate ? new Date(todo.dueDate).toISOString().slice(0, 10) : ''}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition text-gray-900 bg-white"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium text-gray-700">
+          Due time <span className="text-gray-400 font-normal">(optional)</span>
+        </label>
+        <input
+          type="time"
+          name="dueTime"
+          defaultValue={todo?.dueTime ?? ''}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition text-gray-900 bg-white"
+        />
       </div>
 
       <div className="flex justify-end gap-3 pt-2">

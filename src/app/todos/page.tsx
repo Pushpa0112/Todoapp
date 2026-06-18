@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import CategoryFilter from '@/components/CategoryFilter';
@@ -12,6 +12,9 @@ interface Todo {
   description?: string;
   category: string;
   status: 'pending' | 'completed';
+  dueDate?: string | null;
+  dueTime?: string | null;
+  isOverdue?: boolean;
 }
 
 export default function TodosPage() {
@@ -21,15 +24,26 @@ export default function TodosPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
+  const [sortBy, setSortBy] = useState<string>('');
+  const [filterOverdue, setFilterOverdue] = useState(false);
+  const [filterToday, setFilterToday] = useState(false);
 
-  useEffect(() => {
-    fetchTodos();
-  }, []);
-
-  const fetchTodos = async () => {
+  const fetchTodos = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/todos');
+      const params = new URLSearchParams();
+      if (selectedCategory && selectedCategory !== 'All') {
+        params.set('category', selectedCategory);
+      }
+      if (sortBy) {
+        params.set('sortBy', sortBy);
+      }
+      if (filterOverdue) {
+        params.set('overdue', 'true');
+      }
+
+      const url = `/api/todos?${params.toString()}`;
+      const res = await fetch(url);
       if (!res.ok) {
         if (res.status === 401) {
           router.push('/login');
@@ -37,14 +51,23 @@ export default function TodosPage() {
         }
         throw new Error('Failed to fetch todos');
       }
-      const data = await res.json();
-      setTodos(data);
+      let result = await res.json();
+      if (filterToday) {
+        result = result.filter((t: Todo) =>
+          t.dueDate && new Date(t.dueDate.slice(0, 10) + 'T00:00').toDateString() === new Date().toDateString() && !t.isOverdue
+        );
+      }
+      setTodos(result);
     } catch (err: any) {
       setError(err.message || 'Failed to load todos');
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCategory, sortBy, filterOverdue, filterToday, router]);
+
+  useEffect(() => {
+    fetchTodos();
+  }, [fetchTodos]);
 
   const handleUpdateTodo = (updatedTodo: Todo) => {
     setTodos((prevTodos) =>
@@ -144,6 +167,48 @@ export default function TodosPage() {
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
         />
+
+        {/* Controls Row */}
+        <div className="flex flex-wrap items-center gap-3 mb-6">
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="border border-gray-200 rounded-full px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 bg-white shadow-sm cursor-pointer"
+          >
+            <option value="">Sort: Default</option>
+            <option value="dueDate">Sort: Due date</option>
+          </select>
+
+          <button
+            onClick={() => {
+              setFilterOverdue((v) => !v);
+              setFilterToday(false);
+            }}
+            className={`px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 shadow-sm cursor-pointer
+              ${
+                filterOverdue
+                  ? 'bg-red-100 text-red-700 border-red-300 shadow-red-100'
+                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+              }`}
+          >
+            Overdue only
+          </button>
+
+          <button
+            onClick={() => {
+              setFilterToday((v) => !v);
+              setFilterOverdue(false);
+            }}
+            className={`px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 shadow-sm cursor-pointer
+              ${
+                filterToday
+                  ? 'bg-amber-100 text-amber-700 border-amber-300 shadow-amber-100'
+                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+              }`}
+          >
+            Due today
+          </button>
+        </div>
 
         {/* Error State */}
         {error && (

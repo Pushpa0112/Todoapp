@@ -9,6 +9,9 @@ interface Todo {
   description?: string;
   category: string;
   status: 'pending' | 'completed';
+  dueDate?: string | null;
+  dueTime?: string | null;
+  isOverdue?: boolean;
 }
 
 interface TodoCardProps {
@@ -24,6 +27,25 @@ const categoryColors: Record<string, { bg: string; text: string; border: string 
   Personal: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
   Other: { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-300' },
 };
+
+function formatDueDate(dueDate: string | null | undefined, dueTime: string | null | undefined): string {
+  if (!dueDate) return '';
+  const dateStr = dueDate.slice(0, 10) + (dueTime ? 'T' + dueTime : 'T23:59');
+  return new Intl.DateTimeFormat('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(new Date(dateStr));
+}
+
+function isToday(dueDate: string | null | undefined): boolean {
+  if (!dueDate) return false;
+  const datePart = dueDate.slice(0, 10);
+  return new Date(datePart + 'T00:00').toDateString() === new Date().toDateString();
+}
 
 export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -55,7 +77,13 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
     }
   };
 
-  const handleEditSubmit = async (formData: { title: string; description: string; category: string }) => {
+  const handleEditSubmit = async (formData: {
+    title: string;
+    description: string;
+    category: string;
+    dueDate: string | null;
+    dueTime: string | null;
+  }) => {
     try {
       const res = await fetch(`/api/todos/${todo._id}`, {
         method: 'PUT',
@@ -104,6 +132,8 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
             title: todo.title,
             description: todo.description,
             category: todo.category,
+            dueDate: todo.dueDate,
+            dueTime: todo.dueTime,
           }}
           onSubmit={handleEditSubmit}
           onCancel={() => setIsEditing(false)}
@@ -176,6 +206,24 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
           >
             {todo.description}
           </p>
+        )}
+
+        {todo.dueDate && (
+          <div className="flex items-center gap-2 mt-2 text-sm">
+            <span className="text-gray-500">
+              {formatDueDate(todo.dueDate, todo.dueTime)}
+            </span>
+            {todo.isOverdue && (
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
+                Overdue
+              </span>
+            )}
+            {!todo.isOverdue && isToday(todo.dueDate) && (
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                Due today
+              </span>
+            )}
+          </div>
         )}
       </div>
 

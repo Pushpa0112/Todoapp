@@ -7,7 +7,13 @@ import TodoForm from '@/components/TodoForm';
 export default function NewTodoPage() {
   const router = useRouter();
 
-  const handleFormSubmit = async (formData: { title: string; description: string; category: string }) => {
+  const handleFormSubmit = async (formData: {
+    title: string;
+    description: string;
+    category: string;
+    dueDate: string | null;
+    dueTime: string | null;
+  }) => {
     const res = await fetch('/api/todos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
