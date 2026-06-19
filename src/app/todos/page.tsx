@@ -27,6 +27,22 @@ export default function TodosPage() {
   const [sortBy, setSortBy] = useState<string>('');
   const [filterOverdue, setFilterOverdue] = useState(false);
   const [filterToday, setFilterToday] = useState(false);
+  const [userRole, setUserRole] = useState<string>('user');
+
+  useEffect(() => {
+    const fetchMe = async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          setUserRole(data.role);
+        }
+      } catch (err) {
+        console.error('Error fetching user profile:', err);
+      }
+    };
+    fetchMe();
+  }, []);
 
   const fetchTodos = useCallback(async () => {
     setLoading(true);
@@ -119,13 +135,23 @@ export default function TodosPage() {
             <h1 className="text-xl font-bold text-gray-900 tracking-tight">TaskFlow</h1>
           </div>
 
-          <button
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-xl border border-gray-200 hover:border-red-200 transition disabled:opacity-50 cursor-pointer"
-          >
-            {loggingOut ? 'Logging out...' : 'Log Out'}
-          </button>
+          <div className="flex items-center gap-3">
+            {userRole === 'admin' && (
+              <Link
+                href="/admin/todos"
+                className="px-4 py-2 text-sm font-semibold text-indigo-600 hover:text-white hover:bg-indigo-600 border border-indigo-200 hover:border-indigo-600 rounded-xl transition cursor-pointer animate-fade-in"
+              >
+                Admin Panel
+              </Link>
+            )}
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-xl border border-gray-200 hover:border-red-200 transition disabled:opacity-50 cursor-pointer"
+            >
+              {loggingOut ? 'Logging out...' : 'Log Out'}
+            </button>
+          </div>
         </div>
       </header>
 

@@ -12,12 +12,14 @@ interface Todo {
   dueDate?: string | null;
   dueTime?: string | null;
   isOverdue?: boolean;
+  userId?: string | { _id: string; name: string; email: string };
 }
 
 interface TodoCardProps {
   todo: Todo;
   onUpdate: (updatedTodo: Todo) => void;
   onDelete: (todoId: string) => void;
+  isAdminView?: boolean;
 }
 
 const categoryColors: Record<string, { bg: string; text: string; border: string }> = {
@@ -47,11 +49,12 @@ function isToday(dueDate: string | null | undefined): boolean {
   return new Date(datePart + 'T00:00').toDateString() === new Date().toDateString();
 }
 
-export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
+export default function TodoCard({ todo, onUpdate, onDelete, isAdminView = false }: TodoCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const apiPrefix = isAdminView ? '/api/admin/todos' : '/api/todos';
   const colors = categoryColors[todo.category] || categoryColors.Other;
 
   const handleToggleStatus = async () => {
@@ -59,7 +62,7 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
     setIsToggling(true);
     const newStatus = todo.status === 'pending' ? 'completed' : 'pending';
     try {
-      const res = await fetch(`/api/todos/${todo._id}`, {
+      const res = await fetch(`${apiPrefix}/${todo._id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
@@ -85,7 +88,7 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
     dueTime: string | null;
   }) => {
     try {
-      const res = await fetch(`/api/todos/${todo._id}`, {
+      const res = await fetch(`${apiPrefix}/${todo._id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -107,7 +110,7 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
     if (!confirm('Are you sure you want to delete this todo?')) return;
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/todos/${todo._id}`, {
+      const res = await fetch(`${apiPrefix}/${todo._id}`, {
         method: 'DELETE',
       });
       if (!res.ok) {
@@ -147,19 +150,17 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
 
   return (
     <div
-      className={`bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 flex items-start gap-4 ${
-        isCompleted ? 'bg-gray-50/50 border-gray-200' : ''
-      }`}
+      className={`bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 flex items-start gap-4 ${isCompleted ? 'bg-gray-50/50 border-gray-200' : ''
+        }`}
     >
       {/* Custom Checkbox Status Toggle */}
       <button
         onClick={handleToggleStatus}
         disabled={isToggling}
-        className={`mt-1 flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-          isCompleted
+        className={`mt-1 flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${isCompleted
             ? 'bg-emerald-500 border-emerald-500 text-white'
             : 'border-gray-300 hover:border-indigo-500 bg-white'
-        } disabled:opacity-50`}
+          } disabled:opacity-50`}
         aria-label={isCompleted ? 'Mark as pending' : 'Mark as completed'}
       >
         {isCompleted && (
@@ -188,21 +189,24 @@ export default function TodoCard({ todo, onUpdate, onDelete }: TodoCardProps) {
           >
             {todo.category}
           </span>
+          {isAdminView && todo.userId && typeof todo.userId === 'object' && (
+            <span className="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700">
+              Owner: {todo.userId.name} ({todo.userId.email})
+            </span>
+          )}
         </div>
 
         <h3
-          className={`text-lg font-semibold text-gray-900 break-words leading-snug ${
-            isCompleted ? 'line-through text-gray-400 font-medium' : ''
-          }`}
+          className={`text-lg font-semibold text-gray-900 break-words leading-snug ${isCompleted ? 'line-through text-gray-400 font-medium' : ''
+            }`}
         >
           {todo.title}
         </h3>
 
         {todo.description && (
           <p
-            className={`mt-1 text-sm text-gray-500 whitespace-pre-wrap break-words ${
-              isCompleted ? 'line-through text-gray-400' : ''
-            }`}
+            className={`mt-1 text-sm text-gray-500 whitespace-pre-wrap break-words ${isCompleted ? 'line-through text-gray-400' : ''
+              }`}
           >
             {todo.description}
           </p>

@@ -28,10 +28,22 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  // Role-based access control for Admin routes
+  if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
+    if (payload.role !== 'admin') {
+      if (pathname.startsWith('/api')) {
+        return NextResponse.json({ error: 'Admin access only' }, { status: 403 });
+      }
+      const redirectUrl = new URL('/todos', request.url);
+      return NextResponse.redirect(redirectUrl);
+    }
+  }
+
   // Forward the decoded user info in the request headers
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-user-id', payload.userId);
   requestHeaders.set('x-user-email', payload.email);
+  requestHeaders.set('x-user-role', payload.role);
 
   return NextResponse.next({
     request: {
@@ -40,7 +52,12 @@ export async function proxy(request: NextRequest) {
   });
 }
 
-// Apply proxy to todos pages and todos API routes
+// Apply proxy to protected pages and API routes (including admin)
 export const config = {
-  matcher: ['/todos/:path*', '/api/todos/:path*'],
+  matcher: [
+    '/todos/:path*',
+    '/api/todos/:path*',
+    '/admin/:path*',
+    '/api/admin/:path*',
+  ],
 };

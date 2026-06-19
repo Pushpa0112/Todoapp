@@ -19,11 +19,10 @@ export default function CategoryFilter({
           <button
             key={category}
             onClick={() => onSelectCategory(category)}
-            className={`px-4 py-2 text-sm font-medium rounded-full border transition-all duration-200 shadow-sm ${
-              isActive
+            className={`px-4 py-2 text-sm font-medium rounded-full border transition-all duration-200 shadow-sm ${isActive
                 ? 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-100'
                 : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-900'
-            }`}
+              }`}
           >
             {category}
           </button>

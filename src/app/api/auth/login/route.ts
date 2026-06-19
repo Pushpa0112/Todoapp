@@ -38,12 +38,16 @@ export async function POST(request: Request) {
     }
 
     // Sign JWT
-    const token = await signJwt({ userId: user._id.toString(), email: user.email });
+    const token = await signJwt({
+      userId: user._id.toString(),
+      email: user.email,
+      role: user.role,
+    });
 
     const response = NextResponse.json(
       {
         message: 'Login successful',
-        user: { id: user._id, name: user.name, email: user.email },
+        user: { id: user._id, name: user.name, email: user.email, role: user.role },
       },
       { status: 200 }
     );
